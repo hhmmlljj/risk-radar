@@ -36,6 +36,44 @@ python -m riskradar.cli report --tenant 1   # send the weekly report now
 python -m riskradar.cli delete-customer --tenant 1 --email someone@example.com   # privacy deletion
 ```
 
+## Screenshots
+
+All screenshots come from the offline demo (`python -m riskradar.cli demo`), so the brands, customers and
+amounts are generated sample data. Regenerate them with `scripts/screenshots.py`.
+
+**Overview** (brand user): revenue at risk this week, negative share, alert useful rate, top customers, topic mix.
+
+![Overview](docs/screenshots/overview.png)
+
+**At-risk customers**: sorted by dollar risk, with the customer's own words, a suggested action, the Gorgias
+ticket link and follow-up status. Filters for date, topic and risk intent; CSV export.
+
+![At-risk customers](docs/screenshots/at-risk.png)
+
+**Alerts**: every Slack alert, with "Useful" / "False alarm" feedback and repeat counts.
+
+![Alerts](docs/screenshots/alerts.png)
+
+**Weekly report email**: sent Monday 9 a.m. in the brand's time zone.
+
+<img src="docs/screenshots/weekly-report.png" alt="Weekly report email" width="520">
+
+**Settings**: alert thresholds, review line, Slack webhook, report recipients, summary language, topic list.
+
+![Settings](docs/screenshots/settings.png)
+
+**Internal admin**: brands, backfill and sync status, alert usefulness, review accuracy, LLM cost.
+
+![Internal admin](docs/screenshots/admin.png)
+
+**Onboard a brand**: tests the Gorgias connection, then starts the 90-day backfill.
+
+![Onboard a brand](docs/screenshots/onboard.png)
+
+**Analysis review**: a random sample of results for the ops team to mark right or wrong.
+
+![Analysis review](docs/screenshots/review.png)
+
 ## Using real services
 
 Copy `.env.example` to `.env` and set what you need.

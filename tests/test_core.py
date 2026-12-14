@@ -77,10 +77,11 @@ def test_backfill_does_not_alert_then_live_messages_do_and_dedupe(env):
     alert = conn.execute("SELECT * FROM alerts WHERE tenant_id=? AND type='customer' ORDER BY id LIMIT 1", (tid,)).fetchone()
     conv = conn.execute("SELECT * FROM conversations WHERE id=?", (alert["conversation_id"],)).fetchone()
     n_before = conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
+    count_before = alert["trigger_count"]  # >1 if the mock picked the same customer twice
     conn.execute("UPDATE conversations SET content_hash='changed' WHERE id=?", (conv["id"],))
     analyze_pending(conn, tid, Engine("rules"))
     assert conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0] == n_before
-    assert conn.execute("SELECT trigger_count FROM alerts WHERE id=?", (alert["id"],)).fetchone()[0] == 2
+    assert conn.execute("SELECT trigger_count FROM alerts WHERE id=?", (alert["id"],)).fetchone()[0] == count_before + 1
 
 
 def test_two_tier_review_overrides_and_keeps_both(env):

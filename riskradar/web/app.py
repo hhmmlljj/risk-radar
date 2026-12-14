@@ -25,6 +25,7 @@ app = FastAPI(title="Risk Radar")
 templates = Jinja2Templates(directory=__file__.rsplit("/", 1)[0] + "/templates")
 templates.env.filters["money"] = fmt_money
 templates.env.filters["pct"] = lambda v: "n/a" if v is None else f"{v:.0%}"
+templates.env.filters["fromjson"] = json.loads
 templates.env.filters["short"] = lambda s: (s or "")[:16].replace("T", " ")
 INTENTS = ["refund", "chargeback", "cancellation", "churn", "negative_review"]
 STATUSES = ["open", "contacted", "recovered", "churned"]
@@ -128,7 +129,7 @@ def overview(request: Request, week: str = "this", ctx: Ctx = Depends(current), 
     tid = need_tenant(ctx)
     start, end = metrics.week_window(ctx.tenant["timezone"], weeks_back=1 if week == "last" else 0)
     data = metrics.overview(conn, tid, start, end)
-    return render(request, "overview.html", ctx, conn, data=data, start=start, end=end, week=week,
+    return render(request, "overview.html", ctx, conn, data=data, start=start, end=end - timedelta(days=1), week=week,
                   feedback=alerts.useful_rate(conn, tid))
 
 

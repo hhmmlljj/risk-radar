@@ -1,5 +1,5 @@
 """FR-18: weekly HTML email every Monday 9 a.m. in the brand's time zone."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -23,7 +23,7 @@ def build(conn, tenant_id: int, now: datetime | None = None) -> tuple[str, dict]
     change = None
     if prev["total_at_risk"]:
         change = (cur["total_at_risk"] - prev["total_at_risk"]) / prev["total_at_risk"]
-    ctx = {"tenant": tenant, "start": start, "end": end, "cur": cur, "prev": prev, "change": change,
+    ctx = {"tenant": tenant, "start": start, "end": end - timedelta(days=1), "cur": cur, "prev": prev, "change": change,
            "base_url": settings.base_url}
     html = _env.get_template("report_email.html").render(**ctx)
     return html, ctx
