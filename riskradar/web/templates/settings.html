@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1>Settings</h1>{% if saved %}<p class="notice">Saved. Changes apply to the next analysis and alert.</p>{% endif %}
+<form method="post"><div class="formgrid">
+<label>Alert when risk score ≥</label><input type="number" name="alert_score_threshold" min="0" max="100" value="{{ t.alert_score_threshold }}">
+<label>…and revenue at risk ≥ ($)</label><input type="number" step="1" name="alert_dollar_threshold" min="0" value="{{ t.alert_dollar_threshold|int }}">
+<label>Review line (tier 2 model at score ≥)</label><input type="number" name="review_line" min="0" max="100" value="{{ t.review_line }}">
+<label>Slack incoming webhook URL</label><input name="slack_webhook" value="{{ t.slack_webhook or '' }}" placeholder="https://hooks.slack.com/services/... (empty: console)">
+<label>Weekly report recipients</label><input name="report_recipients" value="{{ recipients }}" placeholder="founder@brand.com, cx@brand.com">
+<label>Time zone</label><input name="timezone_name" value="{{ t.timezone }}">
+<label>Summary language</label><select name="summary_language"><option value="en" {% if t.summary_language == 'en' %}selected{% endif %}>English</option><option value="zh" {% if t.summary_language == 'zh' %}selected{% endif %}>中文</option></select>
+<label>Competitors to watch</label><input name="competitors" value="{{ competitors }}">
+<label>Topics (one per line, 15–25 recommended)</label><textarea name="topics" rows="14">{{ topics }}</textarea>
+<span></span><button>Save settings</button>
+</div></form>{% endblock %}

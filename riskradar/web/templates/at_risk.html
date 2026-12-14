@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block content %}
+<h1>At-risk customers</h1>
+<p class="muted">{{ rows|length }} customers · {{ total|money }} revenue at risk · sorted by dollar risk · <a href="/at-risk.csv">export CSV</a></p>
+<form class="filters" method="get">
+  <label>From<input type="date" name="start" value="{{ f.start }}"></label>
+  <label>To<input type="date" name="end" value="{{ f.end }}"></label>
+  <label>Topic<select name="topic"><option value="">All</option>{% for t in topics %}<option {% if f.topic == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <label>Risk intent<select name="intent"><option value="">All</option>{% for i in intents %}<option value="{{ i }}" {% if f.intent == i %}selected{% endif %}>{{ i.replace("_"," ") }}</option>{% endfor %}</select></label>
+  <button>Filter</button> <a href="/at-risk">Reset</a>
+</form>
+<table>
+<tr><th>Customer</th><th class="num">At risk</th><th class="num">Score</th><th>What they said</th><th>Suggested action</th><th>Follow-up</th></tr>
+{% for r in rows %}
+<tr>
+  <td><strong>{{ r.name }}</strong><div class="muted">{{ r.topic }} · {{ r.activity_at|short }}</div>
+      <div>{% for i in r.intents %}<span class="pill {{ i }}">{{ i.replace("_"," ") }}</span>{% endfor %}</div></td>
+  <td class="num"><strong>{{ r.revenue_at_risk|money }}</strong><div class="muted">of {{ r.order_value_12m|money }}/yr</div></td>
+  <td class="num">{{ r.risk_score }}{% if r.tier == 2 %}<div class="muted">reviewed</div>{% endif %}</td>
+  <td><div class="quote">“{{ r.quote }}”</div><div class="muted">{{ r.summary }}</div>
+      <a href="https://{{ subdomain }}.gorgias.com/app/ticket/{{ r.ticket_id }}" target="_blank">Open ticket {{ r.ticket_id }}</a></td>
+  <td>{{ r.suggested_action }}</td>
+  <td>{% if r.customer_id %}<form method="post" action="/customers/{{ r.customer_id }}/status" class="inline">
+      <input type="hidden" name="back" value="/at-risk"><select name="status" onchange="this.form.submit()">
+      {% for s in statuses %}<option value="{{ s }}" {% if r.follow_up_status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select></form>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">No at-risk customers match these filters.</td></tr>{% endfor %}
+</table>{% endblock %}

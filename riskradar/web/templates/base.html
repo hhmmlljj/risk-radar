@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Risk Radar{% endblock %}</title>
+<style>
+:root{--ink:#1d2430;--muted:#5d6675;--line:#e3e6ea;--bg:#f7f8fa;--accent:#2457d6;--bad:#c2372f;--good:#1f8a4c;--warn:#b7791f}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+header .brand{font-weight:700;margin-right:12px}header a{color:var(--ink);text-decoration:none}header a:hover{color:var(--accent)}
+header .right{margin-left:auto;display:flex;gap:12px;align-items:center;color:var(--muted)}
+main{max-width:1180px;margin:0 auto;padding:24px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}.muted{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+.card .k{font-size:12px;color:var(--muted)}.card .v{font-size:24px;font-weight:650}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--muted);font-weight:600;background:#fbfbfc}
+.num{text-align:right;white-space:nowrap}.quote{color:#3a4250;font-style:italic}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#eef1f6;margin:1px 2px 1px 0}
+.pill.chargeback,.pill.churn{background:#fde8e6;color:var(--bad)}.pill.refund,.pill.cancellation,.pill.negative_review{background:#fff3dc;color:var(--warn)}
+form.inline{display:inline}select,input,textarea,button{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+button{background:var(--accent);color:#fff;border-color:var(--accent);cursor:pointer}button.secondary{background:#fff;color:var(--ink);border-color:var(--line)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0}.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--muted)}
+.bar{height:8px;background:var(--accent);border-radius:4px}.notice{background:#eef4ff;border:1px solid #cddcff;padding:10px 14px;border-radius:8px;margin:12px 0}
+.error{background:#fdecea;border-color:#f5c2bd}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+pre.conv{white-space:pre-wrap;background:#fbfbfc;border:1px solid var(--line);padding:10px;border-radius:6px;max-height:260px;overflow:auto;font-size:12.5px}
+.formgrid{display:grid;grid-template-columns:220px 1fr;gap:10px 16px;align-items:start;max-width:760px}.formgrid label{padding-top:6px;color:var(--muted)}
+</style></head><body>
+{% if ctx %}
+<header>
+  <span class="brand">Risk Radar</span>
+  <a href="/">Overview</a><a href="/at-risk">At-risk customers</a><a href="/alerts">Alerts</a><a href="/settings">Settings</a>
+  {% if ctx.is_internal %}<a href="/admin">Admin</a><a href="/admin/review">Review</a><a href="/admin/usage">Usage</a>{% endif %}
+  <span class="right">
+    {% if ctx.is_internal and tenants %}
+      <form method="get" class="inline"><select name="tenant" onchange="this.form.submit()">
+        {% for t in tenants %}<option value="{{ t.id }}" {% if ctx.tenant and t.id == ctx.tenant.id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select></form>
+    {% elif ctx.tenant %}{{ ctx.tenant.name }}{% endif %}
+    <span>{{ ctx.user.email }}</span><a href="/logout">Sign out</a>
+  </span>
+</header>
+{% endif %}
+<main>{% block content %}{% endblock %}</main>
+</body></html>

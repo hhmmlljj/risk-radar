@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<div style="max-width:380px;margin:60px auto" class="card">
+<h1>Sign in</h1>
+{% if sent %}
+  <p>If that address has access, a sign-in link is on its way. It works for 15 minutes.</p>
+  {% if dev_link %}<p class="notice">Dev mode: <a href="{{ dev_link }}">open the sign-in link</a></p>{% endif %}
+{% else %}
+  <p class="muted">We'll email you a one-time sign-in link.</p>
+  <form method="post"><p><input name="email" type="email" placeholder="you@brand.com" required style="width:100%"></p>
+  <button>Email me a link</button></form>
+{% endif %}
+</div>{% endblock %}

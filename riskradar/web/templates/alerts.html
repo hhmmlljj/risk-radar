@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}
+<h1>Alerts</h1>
+<p class="muted">{{ rate.alerts }} customer alerts · {{ rate.rated }} rated · useful rate {{ rate.useful_rate|pct }}</p>
+<table><tr><th>When</th><th>Type</th><th>Alert</th><th class="num">Amount</th><th class="num">Repeats</th><th>Feedback</th></tr>
+{% for a in rows %}<tr>
+<td>{{ a.sent_at|short }}{% if a.updated_at != a.sent_at %}<div class="muted">updated {{ a.updated_at|short }}</div>{% endif %}</td>
+<td>{{ a.type }}{% if a.intent %}<div><span class="pill {{ a.intent }}">{{ a.intent.replace("_"," ") }}</span></div>{% endif %}</td>
+<td>{% if a.quote %}<div class="quote">“{{ a.quote }}”</div>{% endif %}<div class="muted">{{ a.suggested_action or a.message or "" }}</div>
+  {% if a.gorgias_ticket_id %}<a href="https://{{ subdomain }}.gorgias.com/app/ticket/{{ a.gorgias_ticket_id }}" target="_blank">Ticket {{ a.gorgias_ticket_id }}</a>{% endif %}
+  <span class="muted">· delivery: {{ a.delivery_status }}</span></td>
+<td class="num">{{ a.amount|money if a.type == "customer" else "" }}</td><td class="num">{{ a.trigger_count }}</td>
+<td>{% if a.feedback %}<strong>{{ "Useful" if a.feedback == "useful" else "False alarm" }}</strong>{% else %}
+  <form method="post" action="/alerts/{{ a.id }}/feedback" class="inline"><input type="hidden" name="value" value="useful"><button>Useful</button></form>
+  <form method="post" action="/alerts/{{ a.id }}/feedback" class="inline"><input type="hidden" name="value" value="false_alarm"><button class="secondary">False alarm</button></form>{% endif %}</td>
+</tr>{% else %}<tr><td colspan="6" class="muted">No alerts yet. Alerts fire only for new messages after go-live.</td></tr>{% endfor %}
+</table>{% endblock %}

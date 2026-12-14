@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h1>Internal admin</h1>
+<p><a href="/admin/onboard"><button type="button">Onboard a brand</button></a>
+  <form method="post" action="/admin/report/send" class="inline"><button class="secondary">Send weekly report now ({{ ctx.tenant.name if ctx.tenant else "" }})</button></form>
+  <a href="/admin/report" target="_blank">Preview report</a></p>
+<table><tr><th>Brand</th><th>Gorgias</th><th>Backfill</th><th>Last sync cursor</th><th class="num">Conversations</th><th class="num">Alerts useful</th><th class="num">Review accuracy</th><th class="num">LLM cost 30d</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="/?tenant={{ r.t.id }}">{{ r.t.name }}</a>{% if r.t.sync_failures %}<div class="pill chargeback">{{ r.t.sync_failures }} failed syncs</div>{% endif %}</td>
+<td>{{ r.t.gorgias_subdomain }}</td><td>{{ r.t.backfill_status }}</td><td>{{ r.t.sync_cursor|short }}</td><td class="num">{{ r.convs }}</td>
+<td class="num">{{ r.rate.useful_rate|pct }} <span class="muted">({{ r.rate.rated }})</span></td><td class="num">{{ r.accuracy|pct }} <span class="muted">({{ r.audits }})</span></td>
+<td class="num">${{ "%.2f"|format(r.cost) }}</td>
+<td><form method="post" action="/admin/tenants/{{ r.t.id }}/sync" class="inline"><button class="secondary">Sync now</button></form></td></tr>
+{% else %}<tr><td colspan="9" class="muted">No brands yet.</td></tr>{% endfor %}</table>{% endblock %}

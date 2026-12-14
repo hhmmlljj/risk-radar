@@ -1,0 +1,16 @@
+<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1d2430">
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+<table width="640" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:8px;border:1px solid #e3e6ea">
+<tr><td style="padding:24px 28px 8px"><div style="font-size:13px;color:#5d6675">{{ tenant.name }} · week of {{ start.strftime("%b %d") }} – {{ (end).strftime("%b %d, %Y") }}</div>
+<div style="font-size:28px;font-weight:700;margin-top:6px">{{ cur.total_at_risk|money }} revenue at risk</div>
+<div style="font-size:14px;color:{% if change is not none and change > 0 %}#c2372f{% else %}#1f8a4c{% endif %}">
+{% if change is none %}No figure for the week before.{% else %}{{ "%+.0f"|format(change * 100) }}% vs the week before ({{ prev.total_at_risk|money }}){% endif %}</div>
+<div style="font-size:13px;color:#5d6675;margin-top:4px">{{ cur.at_risk_customers }} customers at risk · {{ cur.conversations }} conversations · {{ "%.0f"|format(cur.negative_share * 100) }}% negative</div></td></tr>
+<tr><td style="padding:16px 28px 0"><div style="font-weight:600">Top 5 risk topics</div>
+<table width="100%" style="font-size:14px;margin-top:6px">{% for name, v in cur.top_risk_topics %}<tr><td style="padding:4px 0;border-bottom:1px solid #eee">{{ name }}</td><td align="right" style="border-bottom:1px solid #eee">{{ v|money }}</td></tr>{% else %}<tr><td style="color:#5d6675">None this week.</td></tr>{% endfor %}</table></td></tr>
+<tr><td style="padding:16px 28px 0"><div style="font-weight:600">Top 10 customers at risk</div>
+<table width="100%" style="font-size:14px;margin-top:6px">{% for r in cur.top_customers %}<tr><td style="padding:6px 0;border-bottom:1px solid #eee"><strong>{{ r.name }}</strong> · {{ r.intents|join(", ") or r.topic }}<div style="color:#5d6675;font-style:italic">“{{ r.quote[:140] }}”</div></td><td align="right" style="border-bottom:1px solid #eee;white-space:nowrap">{{ r.revenue_at_risk|money }}</td></tr>{% else %}<tr><td style="color:#5d6675">No customers at risk this week.</td></tr>{% endfor %}</table></td></tr>
+<tr><td style="padding:16px 28px 0"><div style="font-weight:600">Issue trend (conversations / negative per day)</div>
+<table width="100%" style="font-size:13px;margin-top:6px">{% for d, n, neg in cur.trend %}<tr><td style="padding:2px 0;width:110px">{{ d }}</td><td><div style="background:#2457d6;height:8px;width:{{ [n * 6, 420]|min }}px;border-radius:4px"></div><div style="background:#c2372f;height:4px;margin-top:2px;width:{{ [neg * 6, 420]|min }}px;border-radius:2px"></div></td><td align="right">{{ n }} / {{ neg }}</td></tr>{% endfor %}</table></td></tr>
+<tr><td style="padding:20px 28px 28px"><a href="{{ base_url }}/at-risk" style="background:#2457d6;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open the at-risk list</a></td></tr>
+</table></td></tr></table></body></html>

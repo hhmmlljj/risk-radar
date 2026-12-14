@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1>Onboard a brand</h1>
+<p class="muted">Ask the brand to create a dedicated Gorgias user for us and send its API key (Settings → REST API). Subdomains starting with <code>demo</code> use built-in sample data.</p>
+{% if error %}<p class="notice error">{{ error }}</p>{% endif %}
+<form method="post"><div class="formgrid">
+<label>Brand name</label><input name="name" required value="{{ form.name or '' }}">
+<label>Gorgias subdomain</label><input name="subdomain" required placeholder="acme (from acme.gorgias.com)" value="{{ form.subdomain or '' }}">
+<label>Gorgias account email</label><input name="gorgias_email" type="email" required value="{{ form.gorgias_email or '' }}">
+<label>Gorgias API key</label><input name="api_key" type="password" required autocomplete="off">
+<label>Time zone</label><input name="timezone_name" value="America/New_York">
+<label>Brand users (emails)</label><textarea name="user_emails" rows="3" placeholder="cx-lead@brand.com, founder@brand.com"></textarea>
+<span></span><button>Test connection and start 90-day backfill</button>
+</div></form>{% endblock %}

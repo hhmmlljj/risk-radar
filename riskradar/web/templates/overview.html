@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ ctx.tenant.name }}</h1>
+<p class="muted">{{ "This week" if week == "this" else "Last week" }}: {{ start.strftime("%b %d") }} to {{ (end).strftime("%b %d") }} ({{ ctx.tenant.timezone }}) ·
+  {% if week == "this" %}<a href="/?week=last">show last week</a>{% else %}<a href="/">show this week</a>{% endif %}</p>
+<div class="cards">
+  <div class="card"><div class="k">Revenue at risk</div><div class="v">{{ data.total_at_risk|money }}</div><div class="muted">{{ data.at_risk_customers }} customers{% if data.unknown_amount %}, {{ data.unknown_amount }} amount unknown{% endif %}</div></div>
+  <div class="card"><div class="k">Conversations</div><div class="v">{{ data.conversations }}</div></div>
+  <div class="card"><div class="k">Negative share</div><div class="v">{{ data.negative_share|pct }}</div></div>
+  <div class="card"><div class="k">Alerts rated useful (all time)</div><div class="v">{{ feedback.useful_rate|pct }}</div><div class="muted">{{ feedback.rated }} of {{ feedback.alerts }} alerts rated</div></div>
+</div>
+<div class="grid2">
+<div><h2>Top customers at risk</h2>
+<table><tr><th>Customer</th><th>Intent</th><th class="num">At risk</th></tr>
+{% for r in data.top_customers %}<tr><td>{{ r.name }}<div class="muted">{{ r.topic }}</div></td>
+<td>{% for i in r.intents %}<span class="pill {{ i }}">{{ i.replace("_"," ") }}</span>{% endfor %}</td><td class="num">{{ r.revenue_at_risk|money }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">No at-risk customers in this period.</td></tr>{% endfor %}</table>
+<p><a href="/at-risk">See all at-risk customers</a></p></div>
+<div><h2>Topic mix</h2>
+{% set maxc = (data.topic_mix[0][1] if data.topic_mix else 1) %}
+<table>{% for name, n in data.topic_mix %}<tr><td style="width:40%">{{ name }}</td><td><div class="bar" style="width:{{ (n / maxc * 100)|round }}%"></div></td><td class="num">{{ n }}</td></tr>
+{% else %}<tr><td class="muted">No conversations yet.</td></tr>{% endfor %}</table>
+<h2>Revenue at risk by topic</h2>
+<table>{% for name, v in data.top_risk_topics %}<tr><td>{{ name }}</td><td class="num">{{ v|money }}</td></tr>{% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</table>
+</div></div>
+{% endblock %}

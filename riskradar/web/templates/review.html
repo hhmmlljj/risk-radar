@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<h1>Analysis review: {{ ctx.tenant.name }}</h1>
+<p class="muted">Last 7 days: {{ n }} reviews, accuracy {{ accuracy|pct }} (target: 50 reviews/week, ≥ 85%). Judge risk intent and risk band.</p>
+{% for a in sample %}<div class="card" style="margin:12px 0">
+<div class="grid2"><pre class="conv">{{ a.redacted_text }}</pre>
+<div><p><strong>Score {{ a.risk_score }}</strong> · tier {{ a.tier }} ({{ a.model }}) · {{ a.topic }} / {{ a.sub_topic }} · {{ a.language }}</p>
+<p>Intents: {{ a.risk_intents }} · sentiment {{ a.sentiment_start }} → {{ a.sentiment_end }} · urgency {{ a.urgency }}{% if a.competitor_mentioned %} · competitor {{ a.competitor_mentioned }}{% endif %}</p>
+<p class="quote">“{{ a.evidence_quote }}”</p><p>{{ a.summary }}</p><p class="muted">{{ a.suggested_action }}</p>
+<form method="post" action="/admin/review/{{ a.id }}"><input name="notes" placeholder="notes (optional)" style="width:60%">
+<button name="correct" value="1">Right</button> <button name="correct" value="0" class="secondary">Wrong</button></form></div></div></div>
+{% else %}<p class="muted">Nothing left to review for this brand.</p>{% endfor %}{% endblock %}
