@@ -15,7 +15,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m riskradar.cli demo --reset     # 2 mock brands, 90-day backfill, live messages, alerts, weekly reports
 python -m riskradar.cli serve            # http://localhost:8000
-python -m pytest -q                      # 13 tests
+python -m pytest -q                      # 24 tests
 ```
 
 Sign in at http://localhost:8000/login. In dev mode the magic link is shown on screen.
@@ -132,7 +132,7 @@ All 16 P0 and all 8 P1 requirements are implemented at prototype level.
 | FR-10 | Done | Any content change re-runs analysis |
 | FR-11 | Done | Any input language; summaries in English or Chinese |
 | FR-12 | Done | Score ÷ 100 × 12-month order value; "amount unknown" without order data |
-| FR-13 | Done | Alert when score and dollar thresholds are both met |
+| FR-13 | Done | Alert when score and dollar thresholds are both met; chargeback threats need only the score |
 | FR-14 | Done | Signed one-click links in Slack, plus buttons in the web app; useful rate per brand |
 | FR-15 | Done | Same customer + intent within 24 hours updates the existing alert record |
 | FR-16 | Done | Thresholds in Settings, effective immediately |
@@ -157,10 +157,10 @@ all easy to change:
    message or carry interactive buttons, FR-15 updates the alert record (visible in the web app) instead of the
    Slack message, and FR-14 feedback uses signed links. A Slack app would fix both later.
 5. **Revenue at risk:** exactly the spec formula (score ÷ 100 × 12-month order value). Customers with no
-   order data show "amount unknown" and never meet the dollar threshold.
+   order data show "amount unknown" and never meet the dollar threshold, so only a chargeback threat alerts for them.
 6. **Order value source:** the Shopify data inside the Gorgias customer object (`integrations`). Not yet
    checked against a real account for how many months of orders it holds.
-7. **Default thresholds:** review line 60, alert at score ≥ 70 and ≥ $100 at risk. "At risk" in lists and
+7. **Default thresholds:** review line 60, alert at score ≥ 70 and ≥ $100 at risk (chargeback threats: score ≥ 70, any amount). "At risk" in lists and
    reports means score ≥ 50.
 8. **Backfill never alerts.** Only customer messages after go-live (end of backfill) can trigger Slack.
 9. **Database:** SQLite for zero setup. The schema is plain SQL and moves to Postgres (with row-level security
