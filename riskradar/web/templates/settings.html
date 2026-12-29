@@ -3,6 +3,7 @@
 <form method="post"><div class="formgrid">
 <label>Alert when risk score ≥</label><input type="number" name="alert_score_threshold" min="0" max="100" value="{{ t.alert_score_threshold }}">
 <label>…and revenue at risk ≥ ($)</label><input type="number" step="1" name="alert_dollar_threshold" min="0" value="{{ t.alert_dollar_threshold|int }}">
+<span></span><span class="muted">Chargeback threats alert on score alone, whatever the amount.</span>
 <label>Review line (tier 2 model at score ≥)</label><input type="number" name="review_line" min="0" max="100" value="{{ t.review_line }}">
 <label>Slack incoming webhook URL</label><input name="slack_webhook" value="{{ t.slack_webhook or '' }}" placeholder="https://hooks.slack.com/services/... (empty: console)">
 <label>Weekly report recipients</label><input name="report_recipients" value="{{ recipients }}" placeholder="founder@brand.com, cx@brand.com">

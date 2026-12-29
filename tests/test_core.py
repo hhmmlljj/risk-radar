@@ -1,9 +1,11 @@
 import json
 from datetime import timedelta
 
+import pytest
+
 from riskradar import alerts, db, mockdata, report
 from riskradar.analysis import rules
-from riskradar.analysis.pipeline import Engine, analyze_pending
+from riskradar.analysis.pipeline import Engine, _store, analyze_pending
 from riskradar.analysis.schema import ConversationAnalysis
 from riskradar.redact import contains_pii, redact
 from riskradar.risk import fmt_money, revenue_at_risk
@@ -132,3 +134,59 @@ def test_feedback_tokens_are_tenant_bound(env):
     assert not alerts.record_feedback(conn, tid + 1, aid, "useful")
     assert alerts.record_feedback(conn, tid, aid, "useful")
     assert alerts.useful_rate(conn, tid)["useful_rate"] == 1.0
+
+
+def _evaluate(conn, tid, intents, score, revenue, customer_id=None, ticket=1):
+    """Store one conversation and analysis, then run the alert rule on it."""
+    now = iso(utcnow())
+    conv_id = conn.execute(
+        """INSERT INTO conversations (tenant_id, gorgias_ticket_id, customer_id, created_at, updated_at,
+               last_customer_message_at, redacted_text, content_hash) VALUES (?,?,?,?,?,?,'t','h')""",
+        (tid, ticket, customer_id, now, now, now)).lastrowid
+    a = ConversationAnalysis(language="en", topic="Other", sub_topic="x", sentiment_start="negative",
+                             sentiment_end="negative", urgency="high", risk_intents=intents, competitor_mentioned=None,
+                             risk_score=score, evidence_quote="q", summary="s", suggested_action="do")
+    aid = _store(conn, tid, conv_id, 1, "test", a, revenue)
+    conv = conn.execute("SELECT * FROM conversations WHERE id=?", (conv_id,)).fetchone()
+    return alerts.evaluate(conn, db.tenant(conn, tid), conv, aid)
+
+
+def _live_tenant(conn):
+    tid = make_tenant(conn)
+    conn.execute("UPDATE tenants SET live_since=? WHERE id=?", (iso(utcnow() - timedelta(minutes=15)), tid))
+    return tid
+
+
+@pytest.mark.parametrize("intents,score,revenue,expected", [
+    (["chargeback"], 85, None, True),             # no order data
+    (["chargeback"], 85, 0.0, True),
+    (["chargeback"], 70, 20.0, True),             # exactly on the score threshold
+    (["refund", "chargeback"], 85, None, True),   # chargeback not listed first
+    (["chargeback"], 69, 5000.0, False),          # score threshold still applies
+    (["refund"], 95, None, False),                # other intents keep both thresholds
+    (["churn"], 95, 99.0, False),
+    (["churn"], 70, 100.0, True),
+    ([], 95, None, False),
+])
+def test_alert_rule_chargeback_ignores_amount(env, intents, score, revenue, expected):
+    tid = _live_tenant(env)
+    assert _evaluate(env, tid, intents, score, revenue) is expected
+    row = env.execute("SELECT intent, message FROM alerts WHERE tenant_id=?", (tid,)).fetchone()
+    assert (row is not None) is expected
+    if "chargeback" in intents and expected:
+        assert row["intent"] == "chargeback" and "Chargeback threat" in row["message"]
+        assert ("amount unknown (score" in row["message"]) is (revenue is None)
+
+
+def test_unidentified_customers_are_not_deduped_together(env):
+    tid = _live_tenant(env)
+    assert _evaluate(env, tid, ["chargeback"], 85, None, ticket=1)
+    assert _evaluate(env, tid, ["chargeback"], 85, None, ticket=2)
+
+
+def test_refund_alert_does_not_swallow_later_chargeback(env):
+    tid = _live_tenant(env)
+    cid = env.execute("INSERT INTO customers (tenant_id, gorgias_customer_id) VALUES (?, 1)", (tid,)).lastrowid
+    assert _evaluate(env, tid, ["refund"], 85, 200.0, cid, ticket=1)
+    assert _evaluate(env, tid, ["refund", "chargeback"], 85, 200.0, cid, ticket=2)
+    assert not _evaluate(env, tid, ["chargeback"], 85, 200.0, cid, ticket=3)  # same customer + intent still dedupes

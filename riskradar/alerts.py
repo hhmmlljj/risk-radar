@@ -11,6 +11,13 @@ from .config import settings
 
 INTENT_LABEL = {"chargeback": "Chargeback threat", "churn": "Churn risk", "cancellation": "Cancellation",
                 "negative_review": "Bad review threat", "refund": "Refund request", None: "High risk"}
+# Serious whatever the order value (fees, dispute ratio), so these skip the dollar threshold. The score threshold still applies.
+ANY_AMOUNT_INTENTS = {"chargeback"}
+
+
+def primary_intent(intents: list[str]) -> str | None:
+    """The intent an alert is labelled and deduped by. Models list intents in any order, so a chargeback goes first."""
+    return next((i for i in intents if i in ANY_AMOUNT_INTENTS), intents[0] if intents else None)
 
 
 def feedback_url(alert_id: int, tenant_id: int, value: str) -> str:
@@ -24,14 +31,16 @@ def _ticket_url(tenant, conv) -> str:
 
 def slack_payload(tenant, conv, customer, analysis, alert_id: int) -> dict:
     intents = json.loads(analysis["risk_intents"])
-    label = INTENT_LABEL.get(intents[0] if intents else None)
+    label = INTENT_LABEL.get(primary_intent(intents))
     name = decrypt(customer["display_name_enc"]) if customer and customer["display_name_enc"] else "Customer"
     amount = fmt_money(analysis["revenue_at_risk"])
-    text = (f":rotating_light: {label}: {name}, {amount} at risk (score {analysis['risk_score']})\n"
+    if analysis["revenue_at_risk"] is not None:
+        amount += " at risk"
+    text = (f":rotating_light: {label}: {name}, {amount} (score {analysis['risk_score']})\n"
             f"> {analysis['evidence_quote']}\nSuggested: {analysis['suggested_action']}\n"
             f"Ticket: {_ticket_url(tenant, conv)}")
     blocks = [
-        {"type": "header", "text": {"type": "plain_text", "text": f"{label}: {amount} at risk"}},
+        {"type": "header", "text": {"type": "plain_text", "text": f"{label}: {amount}"}},
         {"type": "section", "fields": [
             {"type": "mrkdwn", "text": f"*Customer*\n{name}"},
             {"type": "mrkdwn", "text": f"*Risk score*\n{analysis['risk_score']}/100"},
@@ -48,7 +57,8 @@ def slack_payload(tenant, conv, customer, analysis, alert_id: int) -> dict:
 
 
 def evaluate(conn, tenant, conv, analysis_id: int) -> bool:
-    """Alert when score and dollar risk both reach the brand's thresholds. Returns True if a new alert was posted."""
+    """Alert when score and dollar risk both reach the brand's thresholds; chargeback threats need only the score.
+    Returns True if a new alert was posted."""
     a = conn.execute("SELECT * FROM analyses WHERE id=? AND tenant_id=?", (analysis_id, tenant["id"])).fetchone()
     if not tenant["live_since"] or not conv["last_customer_message_at"]:
         return False
@@ -56,15 +66,16 @@ def evaluate(conn, tenant, conv, analysis_id: int) -> bool:
         return False  # backfilled history never alerts
     if a["risk_score"] < tenant["alert_score_threshold"]:
         return False
-    if a["revenue_at_risk"] is None or a["revenue_at_risk"] < tenant["alert_dollar_threshold"]:
+    intent = primary_intent(json.loads(a["risk_intents"]))
+    if intent not in ANY_AMOUNT_INTENTS and (
+            a["revenue_at_risk"] is None or a["revenue_at_risk"] < tenant["alert_dollar_threshold"]):
         return False
-    intents = json.loads(a["risk_intents"])
-    intent = intents[0] if intents else None
     now = utcnow()
     existing = conn.execute(
         """SELECT * FROM alerts WHERE tenant_id=? AND type='customer' AND customer_id IS ? AND intent IS ?
+           AND (customer_id IS NOT NULL OR conversation_id = ?)  -- unidentified customers are not all the same person
            AND sent_at >= ? ORDER BY id DESC LIMIT 1""",
-        (tenant["id"], conv["customer_id"], intent, iso(now - timedelta(hours=24))),
+        (tenant["id"], conv["customer_id"], intent, conv["id"], iso(now - timedelta(hours=24))),
     ).fetchone()
     if existing:  # FR-15: same customer + issue within 24h updates the existing alert
         conn.execute(
